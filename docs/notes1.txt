@@ -1,0 +1,3 @@
+https://docs.openclaw.ai/channels/nostr
+https://www.npmjs.com/package/@openclaw/nostr
+https://github.com/artdaal/openclaw-fix/tree/main/extensions/nostr

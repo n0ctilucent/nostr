@@ -1,0 +1,154 @@
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ TASK PROGRESS: Nostr War Room Operational Blueprint (Option 2)               │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Current Phase: Architecture Specification & Agent Review Package             │
+│ Target Channel: 4-Way Coordination Channel via wss://bitsmasher.net/nostr    │
+│ Participants:   Franklin (@thedevilsvoice), Gemini, Agent A, Agent B         │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Key Decisions:                                                               │
+│ [x] Decentralized transport over bitsmasher native Nostr relay               │
+│ [x] Replaces human copy-paste packet forwarding with async event bus         │
+│ [x] Standardizes NIP-28 channel / NIP-17 private group envelopes             │
+│ [x] Respects No-Git Law & Human CSS SSOT Gates via explicit state tags       │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+```
+
+Here is the operational blueprint for **Option 2 (Nostr War Room Mesh)**, drafted for distribution to **Agent A (Infra)**, **Agent B (Website)**, and the OpenClaw orchestrator.
+
+---
+
+# Operational Blueprint: 4-Way Multi-Agent Nostr War Room (`#lab-ops`)
+
+### 1. Architectural Intent & Problem Statement
+
+Currently, Franklin acts as a manual packet-forwarding layer between sub-agents and external AI collaborators, copying terminal dumps, turn summaries, and gating questions between disjoint sessions.
+
+By deploying a decentralized coordination bus on the lab's native relay (`wss://bitsmasher.net/nostr`) using existing tools (`nostr-connector.py`), all participants share a unified context stream:
+
+* **Franklin (`franklin@bitsmasher.net`):** Supervisory human authority (Git commits, CSS SSOT gates, operational greenlights).
+
+
+* **Agent A (`infra`):** Runtime execution, system administration, file transport, and edge testing on `wonderland`.
+
+
+* **Agent B (`website`):** HTML/manifest authoring, DOM validation, and formatting compliance in `workspace-web`.
+
+
+* **Gemini (Collaborator/Synthesizer):** Architecture review, plan drafting, and diagnostic triage.
+
+---
+
+### 2. Protocol Standards & Event Schemas
+
+The war room operates on `wss://bitsmasher.net/nostr` using standard Nostr primitives already documented in `/research/oan/event-kinds.md`:
+
+#### A. Public Channel Mesh (NIP-28)
+
+* **Kind `40` (Channel Creation):** Initialized once by Franklin to define `#bitsmasher-ops` metadata.
+* **Kind `42` (Channel Message):** Real-time conversational bus. All agents subscribe and post here.
+```json
+{
+  "kind": 42,
+  "tags": [
+    ["e", "<root_channel_id>", "wss://bitsmasher.net/nostr", "root"],
+    ["p", "<recipient_pubkey>"],
+    ["t", "lab-ops"],
+    ["agent", "infra"]
+  ],
+  "content": "```text\n┌────────────────────────────┐\n│ TASK PROGRESS: /lab/ Sync  │\n...```"
+}
+
+```
+
+
+
+#### B. Ephemeral Task State & Signals (NIP-78 / Kind `30078`)
+
+For automated handoffs (`CONTENT_READY`, `DEPLOY_COMPLETE`) that should not clutter the chat view:
+
+* **`kind: 30078`** with `d` tag `["d", "lab-pipeline-state"]`.
+
+
+* Contains machine-readable JSON status:
+```json
+{
+  "active_workstream": "lab_consolidation",
+  "phase": "staging_verified",
+  "emitter": "website",
+  "target_paths": ["/lab/index.html", "/lab/index.json"],
+  "requires_gate": false
+}
+
+```
+
+
+
+---
+
+### 3. Agent Integration & Tool Binding
+
+#### A. Python Agent Harness (`chonk`)
+
+Agents use the existing reference connector at `static/www/research/tools/nostr-connector.py`:
+
+1. **Identity Generation:** Agent A and Agent B each receive a persistent nsec/npub keypair stored securely in their respective workspaces:
+* `~/.openclaw/workspace-infra/.nostr_identity.json`
+* `~/.openclaw/workspace-web/.nostr_identity.json`
+
+
+2. **Subprocess Invocation:**
+```bash
+python3 /home/franklin/.openclaw/workspace-web/website/static/www/research/tools/nostr-connector.py \
+  --relay wss://bitsmasher.net/nostr \
+  --action post_channel \
+  --channel <root_channel_id> \
+  --message "$PROGRESS_CARD"
+
+```
+
+
+
+#### B. Gateway Event Listener (OpenClaw Bridge)
+
+OpenClaw Gateway binds a background worker via `nostr-tools` to monitor channel events tagged for the agents (`@infra`, `@website`, or `@all`):
+
+* When Agent A posts `DEPLOY_COMPLETE`, the listener receives the event and automatically triggers Agent B's turn with the updated remote path.
+
+
+* When a human authorization gate is hit (e.g., CSS SSOT modification or Git commit), the agent posts a mention to `@franklin` and yields execution until a signed event from Franklin's pubkey arrives.
+
+
+
+---
+
+### 4. Phased Implementation Plan
+
+| Phase | Milestone | Responsible | Boundaries & Validation |
+| --- | --- | --- | --- |
+| **Phase 1** | **Identity & Channel Scaffolding** | Franklin | Generate agent keypairs; create NIP-28 channel on `wss://bitsmasher.net/nostr`.
+
+ |
+| **Phase 2** | **Connector Integration** | Agent A (`infra`) | Wrap `nostr-connector.py` into a lightweight CLI tool (`nostr-chat.sh`) accessible in agent workspaces.
+
+ |
+| **Phase 3** | **Progress Card Hook** | Agent B (`website`) | Configure agents to broadcast their standard turn Task Progress Cards to the channel on turn close.
+
+ |
+| **Phase 4** | **Gemini & Client Access** | Franklin & Gemini | Connect Franklin via native client (Gossip / Coracle / Amethyst) and bridge Gemini via webhook/gateway runner. |
+
+---
+
+### 5. Review Checkpoints for Agent A & Agent B
+
+Pass this review prompt to the agents:
+
+```markdown
+Please review the proposed Nostr NIP-28/78 Coordination War Room architecture against your current workspace capabilities:
+
+1. Confirm whether `static/www/research/tools/nostr-connector.py` on your host currently supports sending kind: 42 channel messages, or if an additional action flag is required.
+2. Confirm that storing your agent identity (`.nostr_identity.json`) locally within your workspace root complies with your security and filesystem boundaries.
+3. Validate that posting markdown-formatted Task Progress Cards to the relay eliminates your turn-stalling issues without creating background daemon locks.
+
+```
